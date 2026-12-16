@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Vraie ou générée par IA ?</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --fond: #e6ecf0;
+    --encre: #111a22;
+    --surligneur: #ffd23f;
+    --ok: #17794a;
+    --ko: #b7301f;
+    --carte: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Bricolage Grotesque", system-ui, sans-serif;
+    background: var(--fond);
+    color: var(--encre);
+    line-height: 1.45;
+  }
+  main { max-width: 520px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 { font-size: 1.9rem; line-height: 1.1; margin: 8px 0 8px; font-weight: 800; }
+  .consigne { margin: 0 0 18px; font-size: 1.05rem; }
+
+  .affiches { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .carte {
+    position: relative; background: var(--carte); border: 3px solid transparent;
+    border-radius: 6px; overflow: hidden;
+  }
+  .carte.choisie { border-color: var(--encre); background: var(--surligneur); }
+  .zone-image {
+    display: block; position: relative; width: 100%; padding: 0; border: 0;
+    background: none; cursor: zoom-in;
+  }
+  .zone-image img { display: block; width: 100%; height: auto; }
+  .loupe {
+    position: absolute; right: 6px; bottom: 6px; padding: 3px 8px;
+    background: rgba(17,26,34,.85); color: #fff; border-radius: 4px;
+    font-size: .8rem; font-weight: 700;
+  }
+  .badge {
+    display: none; position: absolute; top: 8px; left: 8px;
+    padding: 4px 10px; border-radius: 4px; color: #fff; font-weight: 800; font-size: .9rem;
+  }
+  .verrouille .badge { display: block; }
+  .badge.vraie { background: var(--ok); }
+  .badge.ia { background: var(--ko); }
+  .choisir {
+    display: block; width: 100%; padding: 12px 4px; border: 0; border-top: 2px solid var(--fond);
+    background: none; font: inherit; font-weight: 800; font-size: 1.05rem;
+    color: inherit; cursor: pointer;
+  }
+  .carte.choisie .choisir { border-top-color: var(--encre); }
+  .verrouille .choisir { cursor: default; }
+  .zone-image:focus-visible, .choisir:focus-visible { outline: 3px solid var(--encre); outline-offset: -3px; }
+
+  #valider {
+    display: block; width: 100%; margin-top: 18px; padding: 16px;
+    font: inherit; font-weight: 800; font-size: 1.1rem;
+    background: var(--encre); color: #fff; border: 0; border-radius: 6px; cursor: pointer;
+  }
+  #valider:disabled { background: #8b98a3; cursor: not-allowed; }
+
+  #resultat { display: none; margin-top: 22px; }
+  #resultat.visible { display: block; animation: apparition .35s ease-out; }
+  .verdict { padding: 16px; border-radius: 6px; color: #fff; }
+  .verdict.ok { background: var(--ok); }
+  .verdict.ko { background: var(--ko); }
+  .verdict h2 { margin: 0 0 4px; font-size: 1.5rem; }
+  .verdict p { margin: 0; }
+  .explication { margin-top: 14px; padding: 16px; background: var(--carte); border-radius: 6px; }
+  .explication h3 { margin: 0 0 8px; font-size: 1.15rem; }
+  .explication p { margin: 0 0 10px; }
+  .source { font-size: .95rem; word-break: break-word; }
+  @keyframes apparition { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { #resultat.visible { animation: none; } }
+
+  /* Visionneuse plein écran */
+  #visionneuse {
+    display: none; position: fixed; inset: 0; z-index: 10;
+    background: #0a0f14; flex-direction: column;
+  }
+  #visionneuse.ouverte { display: flex; }
+  .barre {
+    display: flex; align-items: center; gap: 8px; padding: 10px 12px; color: #fff;
+  }
+  .barre .titre { flex: 1; font-weight: 800; }
+  .barre button {
+    min-width: 48px; height: 48px; border: 0; border-radius: 6px;
+    background: #fff; color: var(--encre); font: inherit; font-weight: 800; font-size: 1.4rem; cursor: pointer;
+  }
+  #cadre {
+    flex: 1; display: flex; overflow: auto; touch-action: pan-x pan-y;
+    -webkit-overflow-scrolling: touch;
+  }
+  #cadre img { margin: auto; flex: none; max-width: none; user-select: none; -webkit-user-drag: none; }
+  .aide { color: #9fb0bd; text-align: center; font-size: .85rem; padding: 8px 12px 12px; }
+</style>
+</head>
+<body>
+<main id="jeu">
+  <h1>Laquelle est la vraie ?</h1>
+  <p class="consigne">Une de ces deux affiches est authentique, l’autre a été générée par IA. Touche une image pour l’agrandir et zoomer, puis choisis ta réponse.</p>
+
+  <div class="affiches" id="affiches"></div>
+  <button id="valider" disabled>Valider mon choix</button>
+
+  <section id="resultat" aria-live="polite">
+    <div class="verdict" id="verdict"></div>
+    <div class="explication">
+      <h3>Explication</h3>
+      <p id="explication"></p>
+      <p class="source" id="source"></p>
+    </div>
+  </section>
+</main>
+
+<div id="visionneuse" role="dialog" aria-modal="true" aria-label="Affiche agrandie">
+  <div class="barre">
+    <span class="titre" id="titre-viz"></span>
+    <button id="moins" type="button" aria-label="Dézoomer">−</button>
+    <button id="plus" type="button" aria-label="Zoomer">+</button>
+    <button id="fermer" type="button" aria-label="Fermer">×</button>
+  </div>
+  <div id="cadre"><img id="image-viz" alt=""></div>
+  <p class="aide">Pince avec deux doigts ou touche deux fois pour zoomer. Glisse pour te déplacer.</p>
+</div>
+
+<script>
+/* ============ À MODIFIER ============ */
+const CONFIG = {
+  // Noms des fichiers images (à placer dans le même dossier que index.html).
+  // Noms neutres pour ne pas trahir la réponse.
+  fichierIA: "finalfaussecaptureaffiche.png",
+  fichierVraie:    "finalvraiecaptureaffiche.png",
+
+  messageBonneReponse:  "T'es chaud de fou, tu as trouvé la vraie affiche !",
+  messageMauvaiseReponse: "Tié un beuné, tu t’es fait avoir par l’IA.",
+
+  // Même explication pour tout le monde :
+  explication: `L'affiche générée par IA est celle où apparaît Kim Jong-un. En réalité, ce n'est pas lui : le visage est celui d'un tiktokeur cuisinier coréen très connu.
+
+Ce montage a pu être réalisé avec une intelligence artificielle, mais il aurait tout aussi bien pu être fait avec un simple logiciel de retouche comme Photoshop. Ce qui compte, ce n'est pas l'outil, c'est le résultat : une image fausse, mais crédible.
+/n/nAujourd'hui, ces outils sont rapides, souvent gratuits et accessibles à tout le monde. Grâce (ou à cause) de cela, n'importe qui peut fabriquer une image qui montre quelqu'un dans une situation qui n'a jamais existé, puis la diffuser en quelques secondes sur les réseaux sociaux. Sur ces plateformes, une fausse image peut être vue et crue par des milliers de personnes avant que quelqu'un ne la vérifie. C'est ainsi qu'on peut faire croire à peu près n'importe quoi à n'importe qui.
+/n/nAvant de croire ou de partager une image, pose-toi trois questions : qui l'a publiée ? Est-elle reprise par des sources fiables ? Et que donne une recherche d'image inversée (Google Lens, TinEye) ? Elle permet souvent de retrouver l'original.`,
+  source : "Le vrai poste à été réalisé par le photojournaliste Mahmud Hams, 44 ans, diplômé de l’université islamique de Gaza en journalisme et information. Il rejoint l’AFP en 2003 et couvre depuis l’actualité quotidienne dans la bande de Gaza. Il a aussi effectué des reportages en Libye et en Égypte. Mahmud Hams a quitté Rafah en février 2024 avec sa famille. Il travaille depuis pour l’AFP au Qatar.  https://www.afp.com/pt/node/3760548 / archive."
+};
+/* ================================== */
+
+const conteneur = document.getElementById("affiches");
+const boutonValider = document.getElementById("valider");
+let choix = null;
+let verrouille = false;
+
+// Ordre aléatoire à chaque chargement de la page
+const affiches = [
+  { fichier: CONFIG.fichierVraie, vraie: true },
+  { fichier: CONFIG.fichierIA,    vraie: false }
+].sort(() => Math.random() - 0.5);
+
+affiches.forEach((a, i) => {
+  const lettre = i === 0 ? "A" : "B";
+  const carte = document.createElement("div");
+  carte.className = "carte";
+  carte.innerHTML =
+    '<button type="button" class="zone-image" aria-label="Agrandir l’affiche ' + lettre + '">' +
+      '<span class="badge ' + (a.vraie ? "vraie" : "ia") + '">' + (a.vraie ? "Vraie" : "IA") + '</span>' +
+      '<img src="' + a.fichier + '" alt="Affiche ' + lettre + '">' +
+      '<span class="loupe">Agrandir</span>' +
+    '</button>' +
+    '<button type="button" class="choisir">Choisir ' + lettre + '</button>';
+
+  carte.querySelector(".zone-image").addEventListener("click", () => ouvrirVisionneuse(a.fichier, lettre));
+  carte.querySelector(".choisir").addEventListener("click", () => {
+    if (verrouille) return;
+    choix = i;
+    document.querySelectorAll(".carte").forEach((c, j) => c.classList.toggle("choisie", j === i));
+    boutonValider.disabled = false;
+  });
+  conteneur.appendChild(carte);
+});
+
+boutonValider.addEventListener("click", () => {
+  if (choix === null || verrouille) return;
+  verrouille = true;
+  conteneur.classList.add("verrouille");
+  boutonValider.style.display = "none";
+
+  const juste = affiches[choix].vraie;
+  const verdict = document.getElementById("verdict");
+  verdict.className = "verdict " + (juste ? "ok" : "ko");
+  verdict.innerHTML = "<h2>" + (juste ? "Bonne réponse" : "Mauvaise réponse") + "</h2><p>" +
+    (juste ? CONFIG.messageBonneReponse : CONFIG.messageMauvaiseReponse) + "</p>";
+
+  document.getElementById("explication").textContent = CONFIG.explication;
+  document.getElementById("source").textContent = CONFIG.source;
+
+  const resultat = document.getElementById("resultat");
+  resultat.classList.add("visible");
+  resultat.scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
+/* ---------- Visionneuse avec zoom ---------- */
+const viz = document.getElementById("visionneuse");
+const cadre = document.getElementById("cadre");
+const imgViz = document.getElementById("image-viz");
+const ZOOM_MAX = 6;
+let echelle = 1;
+let baseL = 0; // largeur de l'image quand elle tient entièrement à l'écran
+
+function calculerBase() {
+  const ratio = imgViz.naturalWidth / imgViz.naturalHeight || 0.7;
+  baseL = Math.min(cadre.clientWidth, cadre.clientHeight * ratio);
+}
+
+// Applique l'échelle en gardant le point (fx, fy) du cadre immobile
+function zoomer(nouvelle, fx, fy) {
+  nouvelle = Math.min(ZOOM_MAX, Math.max(1, nouvelle));
+  if (fx === undefined) { fx = cadre.clientWidth / 2; fy = cadre.clientHeight / 2; }
+  const x = (cadre.scrollLeft + fx) / echelle;
+  const y = (cadre.scrollTop + fy) / echelle;
+  echelle = nouvelle;
+  imgViz.style.width = (baseL * echelle) + "px";
+  cadre.scrollLeft = x * echelle - fx;
+  cadre.scrollTop = y * echelle - fy;
+}
+
+function ouvrirVisionneuse(fichier, lettre) {
+  document.getElementById("titre-viz").textContent = "Affiche " + lettre;
+  imgViz.alt = "Affiche " + lettre + " agrandie";
+  echelle = 1;
+  viz.classList.add("ouverte");
+  document.body.style.overflow = "hidden";
+  const afficher = () => { calculerBase(); imgViz.style.width = baseL + "px"; };
+  imgViz.onload = afficher;
+  imgViz.src = fichier;
+  if (imgViz.complete) afficher();
+  document.getElementById("fermer").focus();
+}
+
+function fermerVisionneuse() {
+  viz.classList.remove("ouverte");
+  document.body.style.overflow = "";
+}
+
+document.getElementById("fermer").addEventListener("click", fermerVisionneuse);
+document.getElementById("plus").addEventListener("click", () => zoomer(echelle * 1.5));
+document.getElementById("moins").addEventListener("click", () => zoomer(echelle / 1.5));
+document.addEventListener("keydown", e => { if (e.key === "Escape") fermerVisionneuse(); });
+window.addEventListener("resize", () => {
+  if (!viz.classList.contains("ouverte")) return;
+  calculerBase(); imgViz.style.width = (baseL * echelle) + "px";
+});
+
+// Pincement à deux doigts
+let distanceDepart = 0, echelleDepart = 1;
+const distance = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+const milieu = t => {
+  const r = cadre.getBoundingClientRect();
+  return [(t[0].clientX + t[1].clientX) / 2 - r.left, (t[0].clientY + t[1].clientY) / 2 - r.top];
+};
+
+cadre.addEventListener("touchstart", e => {
+  if (e.touches.length === 2) { distanceDepart = distance(e.touches); echelleDepart = echelle; }
+}, { passive: true });
+
+cadre.addEventListener("touchmove", e => {
+  if (e.touches.length === 2) {
+    e.preventDefault();
+    const [fx, fy] = milieu(e.touches);
+    zoomer(echelleDepart * distance(e.touches) / distanceDepart, fx, fy);
+  }
+}, { passive: false });
+
+// Double-tap : zoom x2.5 ou retour à la vue complète
+let dernierTap = 0;
+cadre.addEventListener("touchend", e => {
+  if (e.touches.length > 0 || e.changedTouches.length !== 1) return;
+  const maintenant = Date.now();
+  if (maintenant - dernierTap < 300) {
+    const r = cadre.getBoundingClientRect();
+    const t = e.changedTouches[0];
+    zoomer(echelle > 1.2 ? 1 : 2.5, t.clientX - r.left, t.clientY - r.top);
+    dernierTap = 0;
+  } else {
+    dernierTap = maintenant;
+  }
+});
+// Double-clic (ordinateur)
+cadre.addEventListener("dblclick", e => {
+  const r = cadre.getBoundingClientRect();
+  zoomer(echelle > 1.2 ? 1 : 2.5, e.clientX - r.left, e.clientY - r.top);
+});
+</script>
+</body>
+</html>
