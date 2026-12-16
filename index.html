@@ -4,109 +4,122 @@
 <meta charset="utf-8">
 <title>Vraie ou générée par IA ?</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d1319">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
-    --fond: #e6ecf0;
-    --encre: #111a22;
-    --surligneur: #ffd23f;
-    --ok: #17794a;
-    --ko: #b7301f;
-    --carte: #ffffff;
+    --fond: #0d1319; --panneau: #17212b; --texte: #f2f5f7; --doux: #9fb0bd;
+    --jaune: #ffd23f; --rose: #ff3d81; --ok: #2ed47a; --ko: #ff5a47;
   }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; }
   body {
-    margin: 0;
+    margin: 0; min-height: 100vh; color: var(--texte); line-height: 1.45;
     font-family: "Bricolage Grotesque", system-ui, sans-serif;
     background: var(--fond);
-    color: var(--encre);
-    line-height: 1.45;
+    background-image: radial-gradient(rgba(255,255,255,.07) 1.2px, transparent 1.2px);
+    background-size: 22px 22px;
   }
-  main { max-width: 520px; margin: 0 auto; padding: 20px 16px 40px; }
-  h1 { font-size: 1.9rem; line-height: 1.1; margin: 8px 0 8px; font-weight: 800; }
-  .consigne { margin: 0 0 18px; font-size: 1.05rem; }
+  body.flash { animation: flash .6s ease-out; }
+  @keyframes flash { 0% { box-shadow: inset 0 0 0 100vmax rgba(255,90,71,.28); } 100% { box-shadow: inset 0 0 0 100vmax transparent; } }
 
-  .affiches { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .bandeau { overflow: hidden; background: var(--jaune); color: var(--fond); font-weight: 800; padding: 9px 0; white-space: nowrap; }
+  .piste { display: inline-block; animation: defile 28s linear infinite; }
+  @keyframes defile { to { transform: translateX(-50%); } }
+
+  main { max-width: 540px; margin: 0 auto; padding: 28px 16px 56px; }
+  h1 { margin: 0 0 12px; font-size: clamp(2.6rem, 13vw, 3.6rem); line-height: .98; font-weight: 800; letter-spacing: -1.5px; }
+  .mot { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .08em; margin-right: .22em; }
+  .mot span { display: inline-block; transform: translateY(115%); animation: monte .8s cubic-bezier(.2,.8,.2,1) forwards; animation-delay: calc(var(--i) * .13s); }
+  .mot.rose span { color: var(--rose); }
+  @keyframes monte { to { transform: none; } }
+  .consigne { margin: 0 0 26px; color: var(--doux); font-size: 1.05rem; animation: fondu .8s .55s backwards; }
+  @keyframes fondu { from { opacity: 0; transform: translateY(10px); } }
+
+  .affiches { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; perspective: 900px; }
   .carte {
-    position: relative; background: var(--carte); border: 3px solid transparent;
-    border-radius: 6px; overflow: hidden;
+    position: relative; background: var(--panneau); border: 3px solid rgba(255,255,255,.12);
+    border-radius: 14px; overflow: hidden;
+    transition: transform .25s cubic-bezier(.2,.8,.2,1), border-color .2s, box-shadow .25s;
+    animation: entree .8s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(.7s + var(--i) * .16s);
   }
-  .carte.choisie { border-color: var(--encre); background: var(--surligneur); }
-  .zone-image {
-    display: block; position: relative; width: 100%; padding: 0; border: 0;
-    background: none; cursor: zoom-in;
-  }
-  .zone-image img { display: block; width: 100%; height: auto; }
+  @keyframes entree { from { opacity: 0; transform: translateY(40px) rotateY(-35deg) scale(.9); } }
+  .carte.choisie { border-color: var(--jaune); transform: translateY(-6px) scale(1.03); box-shadow: 0 14px 34px -8px rgba(255,210,63,.45); }
+  .carte.res-ok { border-color: var(--ok); box-shadow: 0 0 0 4px rgba(46,212,122,.25), 0 14px 34px -8px rgba(46,212,122,.5); }
+  .carte.res-ko { border-color: var(--ko); box-shadow: 0 0 0 4px rgba(255,90,71,.22); }
+  .zone-image { display: block; position: relative; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; overflow: hidden; }
+  .zone-image img { display: block; width: 100%; height: auto; transition: transform .5s cubic-bezier(.2,.8,.2,1); }
+  .zone-image:hover img { transform: scale(1.06); }
   .loupe {
-    position: absolute; right: 6px; bottom: 6px; padding: 3px 8px;
-    background: rgba(17,26,34,.85); color: #fff; border-radius: 4px;
-    font-size: .8rem; font-weight: 700;
+    position: absolute; right: 8px; bottom: 8px; padding: 4px 10px; border-radius: 99px;
+    background: rgba(13,19,25,.82); color: #fff; font-size: .78rem; font-weight: 700; backdrop-filter: blur(4px);
   }
   .badge {
-    display: none; position: absolute; top: 8px; left: 8px;
-    padding: 4px 10px; border-radius: 4px; color: #fff; font-weight: 800; font-size: .9rem;
+    position: absolute; top: 10px; left: 10px; padding: 5px 12px; border-radius: 99px;
+    color: #0d1319; font-weight: 800; font-size: .9rem; display: none;
   }
-  .verrouille .badge { display: block; }
-  .badge.vraie { background: var(--ok); }
-  .badge.ia { background: var(--ko); }
+  .badge.vraie { background: var(--ok); } .badge.ia { background: var(--ko); }
+  .verrouille .badge { display: block; animation: pop .55s cubic-bezier(.2,1.6,.4,1) both .15s; }
+  @keyframes pop { from { transform: scale(0) rotate(-20deg); } }
   .choisir {
-    display: block; width: 100%; padding: 12px 4px; border: 0; border-top: 2px solid var(--fond);
-    background: none; font: inherit; font-weight: 800; font-size: 1.05rem;
-    color: inherit; cursor: pointer;
+    display: block; width: 100%; padding: 14px 4px; border: 0; border-top: 1px solid rgba(255,255,255,.1);
+    background: none; color: var(--texte); font: inherit; font-weight: 800; font-size: 1.05rem; cursor: pointer;
+    transition: background .2s, color .2s;
   }
-  .carte.choisie .choisir { border-top-color: var(--encre); }
+  .carte.choisie .choisir { background: var(--jaune); color: var(--fond); }
   .verrouille .choisir { cursor: default; }
-  .zone-image:focus-visible, .choisir:focus-visible { outline: 3px solid var(--encre); outline-offset: -3px; }
+  .zone-image:focus-visible, .choisir:focus-visible, #valider:focus-visible { outline: 3px solid var(--jaune); outline-offset: -3px; }
 
   #valider {
-    display: block; width: 100%; margin-top: 18px; padding: 16px;
-    font: inherit; font-weight: 800; font-size: 1.1rem;
-    background: var(--encre); color: #fff; border: 0; border-radius: 6px; cursor: pointer;
+    display: block; width: 100%; margin-top: 22px; padding: 17px; border: 0; border-radius: 14px;
+    font: inherit; font-weight: 800; font-size: 1.12rem; cursor: pointer;
+    background: var(--jaune); color: var(--fond); transition: transform .15s, opacity .2s;
+    animation: fondu .8s 1.2s backwards;
   }
-  #valider:disabled { background: #8b98a3; cursor: not-allowed; }
+  #valider:disabled { background: #2a3744; color: #7d8d99; cursor: not-allowed; }
+  #valider:not(:disabled) { animation: pulse 1.6s ease-in-out infinite; }
+  #valider:not(:disabled):active { transform: scale(.97); }
+  @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,210,63,.55); } 50% { box-shadow: 0 0 0 12px rgba(255,210,63,0); } }
 
-  #resultat { display: none; margin-top: 22px; }
-  #resultat.visible { display: block; animation: apparition .35s ease-out; }
-  .verdict { padding: 16px; border-radius: 6px; color: #fff; }
+  #resultat { display: none; margin-top: 26px; }
+  #resultat.visible { display: block; }
+  .verdict { padding: 22px 20px; border-radius: 16px; color: var(--fond); animation: monteCarte .6s cubic-bezier(.2,.9,.3,1.2) both; }
   .verdict.ok { background: var(--ok); }
-  .verdict.ko { background: var(--ko); }
-  .verdict h2 { margin: 0 0 4px; font-size: 1.5rem; }
-  .verdict p { margin: 0; }
-  .explication { margin-top: 14px; padding: 16px; background: var(--carte); border-radius: 6px; }
-  .explication h3 { margin: 0 0 8px; font-size: 1.15rem; }
-  .explication p { margin: 0 0 10px; }
-  .source { font-size: .95rem; word-break: break-word; }
-  @keyframes apparition { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-  @media (prefers-reduced-motion: reduce) { #resultat.visible { animation: none; } }
+  .verdict.ko { background: var(--ko); animation: monteCarte .6s cubic-bezier(.2,.9,.3,1.2) both, secoue .5s .5s; }
+  .verdict h2 { margin: 0 0 4px; font-size: 1.9rem; line-height: 1.05; font-weight: 800; }
+  .verdict p { margin: 0; font-weight: 500; font-size: 1.05rem; }
+  .explication { margin-top: 14px; padding: 20px; background: var(--panneau); border-radius: 16px; border: 1px solid rgba(255,255,255,.1); animation: monteCarte .6s .25s cubic-bezier(.2,.9,.3,1.2) backwards; }
+  .explication h3 { margin: 0 0 10px; font-size: 1.2rem; color: var(--jaune); }
+  #explication { margin: 0 0 12px; white-space: pre-line; }
+  .source { margin: 0; color: var(--doux); font-size: .95rem; word-break: break-word; white-space: pre-line; }
+  @keyframes monteCarte { from { opacity: 0; transform: translateY(30px) scale(.96); } }
+  @keyframes secoue { 20%, 60% { transform: translateX(-9px); } 40%, 80% { transform: translateX(9px); } }
 
-  /* Visionneuse plein écran */
-  #visionneuse {
-    display: none; position: fixed; inset: 0; z-index: 10;
-    background: #0a0f14; flex-direction: column;
-  }
-  #visionneuse.ouverte { display: flex; }
-  .barre {
-    display: flex; align-items: center; gap: 8px; padding: 10px 12px; color: #fff;
-  }
+  #confettis { position: fixed; inset: 0; pointer-events: none; z-index: 20; }
+
+  #visionneuse { display: none; position: fixed; inset: 0; z-index: 30; background: rgba(5,8,11,.97); flex-direction: column; }
+  #visionneuse.ouverte { display: flex; animation: fondu .25s; }
+  .barre { display: flex; align-items: center; gap: 8px; padding: 10px 12px; }
   .barre .titre { flex: 1; font-weight: 800; }
-  .barre button {
-    min-width: 48px; height: 48px; border: 0; border-radius: 6px;
-    background: #fff; color: var(--encre); font: inherit; font-weight: 800; font-size: 1.4rem; cursor: pointer;
-  }
-  #cadre {
-    flex: 1; display: flex; overflow: auto; touch-action: pan-x pan-y;
-    -webkit-overflow-scrolling: touch;
-  }
+  .barre button { min-width: 48px; height: 48px; border: 0; border-radius: 12px; background: var(--jaune); color: var(--fond); font: inherit; font-weight: 800; font-size: 1.4rem; cursor: pointer; }
+  #cadre { flex: 1; display: flex; overflow: auto; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; }
   #cadre img { margin: auto; flex: none; max-width: none; user-select: none; -webkit-user-drag: none; }
-  .aide { color: #9fb0bd; text-align: center; font-size: .85rem; padding: 8px 12px 12px; }
+  .aide { color: var(--doux); text-align: center; font-size: .85rem; padding: 8px 12px 14px; margin: 0; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .mot span { transform: none; }
+  }
 </style>
 </head>
 <body>
+<div class="bandeau" aria-hidden="true"><div class="piste" id="piste"></div></div>
+
 <main id="jeu">
-  <h1>Laquelle est la vraie ?</h1>
-  <p class="consigne">Une de ces deux affiches est authentique, l’autre a été générée par IA. Touche une image pour l’agrandir et zoomer, puis choisis ta réponse.</p>
+  <h1><span class="mot" style="--i:0"><span>Laquelle</span></span><span class="mot" style="--i:1"><span>est</span></span><span class="mot" style="--i:2"><span>la</span></span><span class="mot rose" style="--i:3"><span>vraie&nbsp;?</span></span></h1>
+  <p class="consigne">Une de ces deux affiches est authentique, l’autre a été générée par IA. Touche une image pour zoomer, puis choisis.</p>
 
   <div class="affiches" id="affiches"></div>
   <button id="valider" disabled>Valider mon choix</button>
@@ -120,6 +133,8 @@
     </div>
   </section>
 </main>
+
+<canvas id="confettis" aria-hidden="true"></canvas>
 
 <div id="visionneuse" role="dialog" aria-modal="true" aria-label="Affiche agrandie">
   <div class="barre">
@@ -135,30 +150,26 @@
 <script>
 /* ============ À MODIFIER ============ */
 const CONFIG = {
-  // Noms des fichiers images (à placer dans le même dossier que index.html).
-  // Noms neutres pour ne pas trahir la réponse.
-  fichierIA: "finalfaussecaptureaffiche.png",
-  fichierVraie:    "finalvraiecaptureaffiche.png",
+  // Noms des fichiers images (dans le même dossier que index.html).
+  fichierVraie: "affiche-1.jpg",
+  fichierIA:    "affiche-2.jpg",
 
-  messageBonneReponse:  "T'es chaud de fou, tu as trouvé la vraie affiche !",
-  messageMauvaiseReponse: "Tié un beuné, tu t’es fait avoir par l’IA.",
+  messageBonneReponse:  "Bravo, tu as trouvé la vraie affiche !",
+  messageMauvaiseReponse: "Raté, tu t’es fait avoir par l’IA.",
 
-  // Même explication pour tout le monde :
-  explication: `L'affiche générée par IA est celle où apparaît Kim Jong-un. En réalité, ce n'est pas lui : le visage est celui d'un tiktokeur cuisinier coréen très connu.
-
-Ce montage a pu être réalisé avec une intelligence artificielle, mais il aurait tout aussi bien pu être fait avec un simple logiciel de retouche comme Photoshop. Ce qui compte, ce n'est pas l'outil, c'est le résultat : une image fausse, mais crédible.
-/n/nAujourd'hui, ces outils sont rapides, souvent gratuits et accessibles à tout le monde. Grâce (ou à cause) de cela, n'importe qui peut fabriquer une image qui montre quelqu'un dans une situation qui n'a jamais existé, puis la diffuser en quelques secondes sur les réseaux sociaux. Sur ces plateformes, une fausse image peut être vue et crue par des milliers de personnes avant que quelqu'un ne la vérifie. C'est ainsi qu'on peut faire croire à peu près n'importe quoi à n'importe qui.
-/n/nAvant de croire ou de partager une image, pose-toi trois questions : qui l'a publiée ? Est-elle reprise par des sources fiables ? Et que donne une recherche d'image inversée (Google Lens, TinEye) ? Elle permet souvent de retrouver l'original.`,
-  source : "Le vrai poste à été réalisé par le photojournaliste Mahmud Hams, 44 ans, diplômé de l’université islamique de Gaza en journalisme et information. Il rejoint l’AFP en 2003 et couvre depuis l’actualité quotidienne dans la bande de Gaza. Il a aussi effectué des reportages en Libye et en Égypte. Mahmud Hams a quitté Rafah en février 2024 avec sa famille. Il travaille depuis pour l’AFP au Qatar.  https://www.afp.com/pt/node/3760548 / archive."
+  // Même explication pour tout le monde (les accents graves ` ` permettent de sauter des lignes) :
+  explication: `Ton explication ici : les indices qui permettent de reconnaître l’affiche générée par IA.`,
+  source: `Source de la vraie affiche : nom, année, lien ou musée / archive.`
 };
 /* ================================== */
 
+const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
+document.getElementById("piste").textContent = "Vrai ou IA ?  ✦  ".repeat(24);
+
 const conteneur = document.getElementById("affiches");
 const boutonValider = document.getElementById("valider");
-let choix = null;
-let verrouille = false;
+let choix = null, verrouille = false;
 
-// Ordre aléatoire à chaque chargement de la page
 const affiches = [
   { fichier: CONFIG.fichierVraie, vraie: true },
   { fichier: CONFIG.fichierIA,    vraie: false }
@@ -168,20 +179,21 @@ affiches.forEach((a, i) => {
   const lettre = i === 0 ? "A" : "B";
   const carte = document.createElement("div");
   carte.className = "carte";
+  carte.style.setProperty("--i", i);
   carte.innerHTML =
     '<button type="button" class="zone-image" aria-label="Agrandir l’affiche ' + lettre + '">' +
       '<span class="badge ' + (a.vraie ? "vraie" : "ia") + '">' + (a.vraie ? "Vraie" : "IA") + '</span>' +
       '<img src="' + a.fichier + '" alt="Affiche ' + lettre + '">' +
-      '<span class="loupe">Agrandir</span>' +
+      '<span class="loupe">Zoom</span>' +
     '</button>' +
     '<button type="button" class="choisir">Choisir ' + lettre + '</button>';
-
   carte.querySelector(".zone-image").addEventListener("click", () => ouvrirVisionneuse(a.fichier, lettre));
   carte.querySelector(".choisir").addEventListener("click", () => {
     if (verrouille) return;
     choix = i;
     document.querySelectorAll(".carte").forEach((c, j) => c.classList.toggle("choisie", j === i));
     boutonValider.disabled = false;
+    if (navigator.vibrate) navigator.vibrate(15);
   });
   conteneur.appendChild(carte);
 });
@@ -193,44 +205,70 @@ boutonValider.addEventListener("click", () => {
   boutonValider.style.display = "none";
 
   const juste = affiches[choix].vraie;
+  document.querySelectorAll(".carte").forEach((c, j) => {
+    c.classList.remove("choisie");
+    c.classList.add(affiches[j].vraie ? "res-ok" : "res-ko");
+  });
+
   const verdict = document.getElementById("verdict");
   verdict.className = "verdict " + (juste ? "ok" : "ko");
-  verdict.innerHTML = "<h2>" + (juste ? "Bonne réponse" : "Mauvaise réponse") + "</h2><p>" +
+  verdict.innerHTML = "<h2>" + (juste ? "Bonne réponse !" : "Mauvaise réponse") + "</h2><p>" +
     (juste ? CONFIG.messageBonneReponse : CONFIG.messageMauvaiseReponse) + "</p>";
-
   document.getElementById("explication").textContent = CONFIG.explication;
   document.getElementById("source").textContent = CONFIG.source;
 
   const resultat = document.getElementById("resultat");
   resultat.classList.add("visible");
-  resultat.scrollIntoView({ behavior: "smooth", block: "start" });
+  setTimeout(() => resultat.scrollIntoView({ behavior: "smooth", block: "start" }), 350);
+
+  if (juste) confettis();
+  else { document.body.classList.add("flash"); if (navigator.vibrate) navigator.vibrate([60, 40, 60]); }
 });
+
+/* ---------- Confettis ---------- */
+function confettis() {
+  if (reduit) return;
+  const c = document.getElementById("confettis"), x = c.getContext("2d");
+  c.width = innerWidth; c.height = innerHeight;
+  const couleurs = ["#ffd23f", "#ff3d81", "#2ed47a", "#ffffff", "#4cc9f0"];
+  const p = Array.from({ length: 140 }, () => ({
+    x: c.width / 2, y: c.height * .55,
+    vx: (Math.random() - .5) * 16, vy: -Math.random() * 16 - 4,
+    t: Math.random() * 8 + 5, r: Math.random() * 6, vr: (Math.random() - .5) * .4,
+    c: couleurs[Math.floor(Math.random() * couleurs.length)]
+  }));
+  const debut = performance.now();
+  (function image(now) {
+    x.clearRect(0, 0, c.width, c.height);
+    p.forEach(q => {
+      q.vy += .35; q.x += q.vx; q.y += q.vy; q.vx *= .99; q.r += q.vr;
+      x.save(); x.translate(q.x, q.y); x.rotate(q.r); x.fillStyle = q.c;
+      x.fillRect(-q.t / 2, -q.t / 4, q.t, q.t / 2); x.restore();
+    });
+    if (now - debut < 3200) requestAnimationFrame(image); else x.clearRect(0, 0, c.width, c.height);
+  })(debut);
+}
 
 /* ---------- Visionneuse avec zoom ---------- */
 const viz = document.getElementById("visionneuse");
 const cadre = document.getElementById("cadre");
 const imgViz = document.getElementById("image-viz");
 const ZOOM_MAX = 6;
-let echelle = 1;
-let baseL = 0; // largeur de l'image quand elle tient entièrement à l'écran
+let echelle = 1, baseL = 0;
 
 function calculerBase() {
   const ratio = imgViz.naturalWidth / imgViz.naturalHeight || 0.7;
   baseL = Math.min(cadre.clientWidth, cadre.clientHeight * ratio);
 }
-
-// Applique l'échelle en gardant le point (fx, fy) du cadre immobile
 function zoomer(nouvelle, fx, fy) {
   nouvelle = Math.min(ZOOM_MAX, Math.max(1, nouvelle));
   if (fx === undefined) { fx = cadre.clientWidth / 2; fy = cadre.clientHeight / 2; }
-  const x = (cadre.scrollLeft + fx) / echelle;
-  const y = (cadre.scrollTop + fy) / echelle;
+  const x = (cadre.scrollLeft + fx) / echelle, y = (cadre.scrollTop + fy) / echelle;
   echelle = nouvelle;
   imgViz.style.width = (baseL * echelle) + "px";
   cadre.scrollLeft = x * echelle - fx;
   cadre.scrollTop = y * echelle - fy;
 }
-
 function ouvrirVisionneuse(fichier, lettre) {
   document.getElementById("titre-viz").textContent = "Affiche " + lettre;
   imgViz.alt = "Affiche " + lettre + " agrandie";
@@ -243,11 +281,7 @@ function ouvrirVisionneuse(fichier, lettre) {
   if (imgViz.complete) afficher();
   document.getElementById("fermer").focus();
 }
-
-function fermerVisionneuse() {
-  viz.classList.remove("ouverte");
-  document.body.style.overflow = "";
-}
+function fermerVisionneuse() { viz.classList.remove("ouverte"); document.body.style.overflow = ""; }
 
 document.getElementById("fermer").addEventListener("click", fermerVisionneuse);
 document.getElementById("plus").addEventListener("click", () => zoomer(echelle * 1.5));
@@ -258,18 +292,15 @@ window.addEventListener("resize", () => {
   calculerBase(); imgViz.style.width = (baseL * echelle) + "px";
 });
 
-// Pincement à deux doigts
 let distanceDepart = 0, echelleDepart = 1;
 const distance = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
 const milieu = t => {
   const r = cadre.getBoundingClientRect();
   return [(t[0].clientX + t[1].clientX) / 2 - r.left, (t[0].clientY + t[1].clientY) / 2 - r.top];
 };
-
 cadre.addEventListener("touchstart", e => {
   if (e.touches.length === 2) { distanceDepart = distance(e.touches); echelleDepart = echelle; }
 }, { passive: true });
-
 cadre.addEventListener("touchmove", e => {
   if (e.touches.length === 2) {
     e.preventDefault();
@@ -278,21 +309,16 @@ cadre.addEventListener("touchmove", e => {
   }
 }, { passive: false });
 
-// Double-tap : zoom x2.5 ou retour à la vue complète
 let dernierTap = 0;
 cadre.addEventListener("touchend", e => {
   if (e.touches.length > 0 || e.changedTouches.length !== 1) return;
   const maintenant = Date.now();
   if (maintenant - dernierTap < 300) {
-    const r = cadre.getBoundingClientRect();
-    const t = e.changedTouches[0];
+    const r = cadre.getBoundingClientRect(), t = e.changedTouches[0];
     zoomer(echelle > 1.2 ? 1 : 2.5, t.clientX - r.left, t.clientY - r.top);
     dernierTap = 0;
-  } else {
-    dernierTap = maintenant;
-  }
+  } else dernierTap = maintenant;
 });
-// Double-clic (ordinateur)
 cadre.addEventListener("dblclick", e => {
   const r = cadre.getBoundingClientRect();
   zoomer(echelle > 1.2 ? 1 : 2.5, e.clientX - r.left, e.clientY - r.top);
